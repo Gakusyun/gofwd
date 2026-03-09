@@ -1,0 +1,40 @@
+# Binaries
+fwd
+fwd.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Go workspace file
+go.work
+
+# Dependency directories
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Config files (user-specific)
+config.yaml
+
+# Cache directory
+gofwd/
+
+# Log files
+*.log
+
+# PID file
+fwd.pid
+*.pid
