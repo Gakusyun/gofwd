@@ -30,9 +30,10 @@ vendor/
 config.yaml
 
 # Cache directory
-gofwd/
+gofwd/cache/
 
 # Log files
+gofwd/log/
 *.log
 
 # PID file

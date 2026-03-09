@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -67,11 +68,67 @@ func LoadConfig(configPath string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
+	var currentSection string
 	lines := strings.Split(string(data), "\n")
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
 		if len(line) == 0 || line[0] == '#' {
 			continue
+		}
+
+		if strings.HasSuffix(line, ":") {
+			currentSection = strings.TrimSuffix(line, ":")
+			continue
+		}
+
+		parts := strings.SplitN(line, ":", 2)
+		if len(parts) != 2 {
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.Trim(strings.TrimSpace(parts[1]), "\"")
+
+		switch currentSection {
+		case "server":
+			switch key {
+			case "listen_addr":
+				cfg.Server.ListenAddr = value
+			case "read_timeout":
+				if v, err := strconv.Atoi(value); err == nil {
+					cfg.Server.ReadTimeout = v
+				}
+			case "write_timeout":
+				if v, err := strconv.Atoi(value); err == nil {
+					cfg.Server.WriteTimeout = v
+				}
+			case "idle_timeout":
+				if v, err := strconv.Atoi(value); err == nil {
+					cfg.Server.IdleTimeout = v
+				}
+			}
+		case "proxy":
+			if key == "target_url" {
+				cfg.Proxy.TargetURL = value
+			}
+		case "cache":
+			switch key {
+			case "cache_dir":
+				cfg.Cache.CacheDir = value
+			case "cache_ttl":
+				if v, err := strconv.Atoi(value); err == nil {
+					cfg.Cache.CacheTTL = v
+				}
+			case "cleanup_time":
+				cfg.Cache.CleanupTime = value
+			}
+		case "log":
+			switch key {
+			case "log_file":
+				cfg.Log.LogFile = value
+			case "log_level":
+				cfg.Log.LogLevel = value
+			}
 		}
 	}
 
