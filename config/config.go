@@ -49,12 +49,12 @@ func LoadConfig(configPath string) (*Config, error) {
 			TargetURL: "https://api.github.com",
 		},
 		Cache: CacheConfig{
-			CacheDir:    "./gofwd/cache",
+			CacheDir:    "./.gofwd/cache",
 			CacheTTL:    20,
 			CleanupTime: "00:00",
 		},
 		Log: LogConfig{
-			LogFile:  "./gofwd/log/gofwd.log",
+			LogFile:  "./.gofwd/log/gofwd.log",
 			LogLevel: "info",
 		},
 	}
@@ -87,7 +87,12 @@ func LoadConfig(configPath string) (*Config, error) {
 		}
 
 		key := strings.TrimSpace(parts[0])
-		value := strings.Trim(strings.TrimSpace(parts[1]), "\"")
+		value := strings.TrimSpace(parts[1])
+
+		if idx := strings.Index(value, "#"); idx != -1 {
+			value = strings.TrimSpace(value[:idx])
+		}
+		value = strings.Trim(value, "\"")
 
 		switch currentSection {
 		case "server":
@@ -149,13 +154,13 @@ proxy:
 
 # 缓存配置
 cache:
-  cache_dir: "./gofwd/cache"    # 缓存目录
+  cache_dir: "./.gofwd/cache"    # 缓存目录
   cache_ttl: 20                  # 缓存有效期（分钟）
   cleanup_time: "00:00"          # 每日清理时间（HH:MM）
 
 # 日志配置
 log:
-  log_file: "./gofwd/log/gofwd.log"  # 日志文件路径
+  log_file: "./.gofwd/log/gofwd.log"  # 日志文件路径
   log_level: "info"              # 日志级别（debug/info/warn/error）
 `
 

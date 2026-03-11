@@ -78,19 +78,23 @@ func (p *Proxy) serveFromCache(w http.ResponseWriter, entry *cache.CacheEntry) {
 	w.Write(entry.Content)
 }
 
+const maxBodySize = 10 * 1024 * 1024
+
 func (p *Proxy) proxyRequest(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
 	proxyURL := p.target.ResolveReference(r.URL)
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodySize)
+	defer r.Body.Close()
+
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		p.logger.Error("Failed to read request body: %v", err)
-		http.Error(w, "Failed to read request body", http.StatusInternalServerError)
+		http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
 		return
 	}
-	r.Body.Close()
 
 	proxyReq, err := http.NewRequestWithContext(ctx, r.Method, proxyURL.String(), bytes.NewReader(body))
 	if err != nil {

@@ -96,7 +96,9 @@ func startServer(isDaemon bool) {
 		IdleTimeout:  cfg.GetIdleTimeout(),
 	}
 
-	go startCleanupScheduler(cacheInstance, cfg.Cache.CleanupTime, logger)
+	stopChan := make(chan struct{})
+
+	go startCleanupScheduler(cacheInstance, cfg.Cache.CleanupTime, logger, stopChan)
 
 	logger.Info("Starting server on %s", cfg.Server.ListenAddr)
 	logger.Info("Proxying to %s", cfg.Proxy.TargetURL)
@@ -104,9 +106,12 @@ func startServer(isDaemon bool) {
 	go func() {
 		utils.WaitForShutdown(func() {
 			logger.Info("Shutting down server...")
+			close(stopChan)
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			server.Shutdown(ctx)
+			if err := server.Shutdown(ctx); err != nil {
+				logger.Error("Server shutdown error: %v", err)
+			}
 		})
 	}()
 
@@ -189,7 +194,7 @@ func generateConfig() {
 	fmt.Println("Config file generated:", configFile)
 }
 
-func startCleanupScheduler(c *cache.Cache, cleanupTime string, logger *utils.Logger) {
+func startCleanupScheduler(c *cache.Cache, cleanupTime string, logger *utils.Logger, stopChan chan struct{}) {
 	hour, minute, err := utils.ParseCleanupTime(cleanupTime)
 	if err != nil {
 		logger.Warn("Invalid cleanup time format, using default 00:00")
@@ -200,10 +205,14 @@ func startCleanupScheduler(c *cache.Cache, cleanupTime string, logger *utils.Log
 		duration := utils.CalculateNextCleanupDuration(hour, minute)
 		logger.Debug("Next cache cleanup in %v", duration)
 
-		time.Sleep(duration)
-
-		logger.Info("Starting scheduled cache cleanup")
-		c.CleanExpired()
-		logger.Info("Cache cleanup completed")
+		select {
+		case <-time.After(duration):
+			logger.Info("Starting scheduled cache cleanup")
+			c.CleanExpired()
+			logger.Info("Cache cleanup completed")
+		case <-stopChan:
+			logger.Info("Cache cleanup scheduler stopped")
+			return
+		}
 	}
 }
